@@ -5,6 +5,7 @@ import axios from "axios";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { setSession } from "./store/authSlice";
 import { CATS } from "./categories";
+import { waUrl } from "./whatsapp";
 import "./Home.css";
 
 import nusaibahImg from "./assets/nusaibah.jpg";
@@ -39,14 +40,6 @@ function getCoords(b) {
     }
   }
   return null;
-}
-
-/* Builds a wa.me link from a stored number. Local 8-digit Omani numbers get the 968 prefix. */
-function waUrl(number) {
-  let d = String(number || "").replace(/\D/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.length === 8) d = "968" + d;
-  return d ? `https://wa.me/${d}` : null;
 }
 
 const waStyle = {

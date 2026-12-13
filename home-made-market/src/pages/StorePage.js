@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import api, { imgSrc } from "../api";
 import PageShell from "../components/PageShell";
 import { cardStyle } from "../components/formStyles";
+import { waUrl, waAppUrl } from "../whatsapp";
 
 const T = {
   loading: ["Loading…", "جارٍ التحميل…"],
@@ -15,6 +16,8 @@ const T = {
   products: ["Products", "المنتجات"],
   noProducts: ["No products have been added yet.", "لم تُضف منتجات بعد."],
   wa: ["Chat on WhatsApp", "تواصل عبر واتساب"],
+  waApp: ["Open in the WhatsApp app", "افتح في تطبيق واتساب"],
+  waHint: ["Link not opening? Try the app link:", "الرابط لا يفتح؟ جرّب فتحه من التطبيق:"],
   omr: ["OMR", "ر.ع"],
   cats: {
     "Home cooking": "أطعمة بيتية",
@@ -25,14 +28,6 @@ const T = {
     "Home decor": "ديكور منزلي",
   },
 };
-
-/* Local 8-digit Omani numbers get the 968 prefix */
-function waUrl(number) {
-  let d = String(number || "").replace(/\D/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.length === 8) d = "968" + d;
-  return d ? `https://wa.me/${d}` : null;
-}
 
 export default function StorePage() {
   const { id } = useParams();
@@ -53,6 +48,7 @@ export default function StorePage() {
   }, [id]);
 
   const wa = shop && waUrl(shop.whatsapp);
+  const waApp = shop && waAppUrl(shop.whatsapp);
 
   return (
     <PageShell title={shop?.name}>
@@ -88,6 +84,11 @@ export default function StorePage() {
             >
               {t(T.wa)}
             </a>
+          )}
+          {waApp && (
+            <p style={{ marginTop: 10, fontSize: 14 }}>
+              {t(T.waHint)} <a href={waApp}>{t(T.waApp)}</a>
+            </p>
           )}
 
           <h2 style={{ marginTop: 48, fontSize: 28 }}>{t(T.about)}</h2>
