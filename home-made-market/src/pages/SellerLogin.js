@@ -14,7 +14,6 @@ const T = {
   busy: ["Logging in…", "جارٍ الدخول…"],
   wrong: ["Wrong email or password.", "البريد الإلكتروني أو كلمة المرور غير صحيحة."],
   failed: ["Something went wrong. Please try again.", "حدث خطأ. حاول مرة أخرى."],
-  forgot: ["Forgot your password?", "نسيت كلمة المرور؟"],
   noShop: ["Do not have a shop yet?", "ليس لديك متجر بعد؟"],
   open: ["Open your shop", "افتح متجرك"],
 };
@@ -77,9 +76,6 @@ export default function SellerLogin() {
             {loading ? t(T.busy) : t(T.submit)}
           </button>
         </form>
-        <p>
-          <Link to="/seller/forgot-password">{t(T.forgot)}</Link>
-        </p>
         <p style={{ marginBottom: 0 }}>
           {t(T.noShop)} <Link to="/#sell">{t(T.open)}</Link>
         </p>

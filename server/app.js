@@ -8,7 +8,6 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
-const mailer = require("./mailer");
 
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:3000";
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -52,9 +51,6 @@ const businessSchema = new mongoose.Schema(
     description: { type: String, trim: true, maxlength: 600 },
     products: [productSchema],
     image: { type: String, match: IMAGE_PATH },
-    /* Password reset (only the hash of the token is stored) */
-    resetTokenHash: { type: String, select: false },
-    resetTokenExpires: { type: Date, select: false },
     /* Seller login. Old shops without these fields simply cannot log in. */
     email: { type: String, lowercase: true, trim: true, unique: true, sparse: true, select: false },
     passwordHash: { type: String, select: false },
@@ -65,8 +61,6 @@ const businessSchema = new mongoose.Schema(
 const Business = mongoose.model("Business", businessSchema);
 
 /* ---------- Helpers ---------- */
-const hashToken = (t) => crypto.createHash("sha256").update(t).digest("hex");
-
 const signToken = (business) =>
   jwt.sign({ id: business._id.toString() }, JWT_SECRET, { expiresIn: "7d" });
 
@@ -75,8 +69,6 @@ const publicShop = (b) => {
   const o = b.toObject ? b.toObject() : b;
   delete o.email;
   delete o.passwordHash;
-  delete o.resetTokenHash;
-  delete o.resetTokenExpires;
   return o;
 };
 
@@ -174,54 +166,6 @@ app.post("/api/sellers/login", async (req, res) => {
     res.json({ token: signToken(business), business: publicShop(business) });
   } catch (err) {
     res.status(500).json({ error: "Could not log in" });
-  }
-});
-
-/* ---------- Password reset ---------- */
-/* Always answers ok, so nobody can find out which emails are registered */
-app.post("/api/sellers/forgot-password", async (req, res) => {
-  try {
-    const email = String(req.body.email || "").toLowerCase().trim();
-    const business = email ? await Business.findOne({ email }) : null;
-    if (business) {
-      const token = crypto.randomBytes(32).toString("hex");
-      business.resetTokenHash = hashToken(token);
-      business.resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-      await business.save();
-      try {
-        await mailer.sendResetEmail(email, `${CLIENT_ORIGIN}/seller/reset-password/${token}`);
-      } catch (mailErr) {
-        console.error("Could not send reset email:", mailErr.message);
-      }
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: "Could not process the request" });
-  }
-});
-
-app.post("/api/sellers/reset-password", async (req, res) => {
-  try {
-    const { token, password } = req.body;
-    if (!password || String(password).length < 8) {
-      return res.status(400).json({ error: "Password must be at least 8 characters", code: "weak_password" });
-    }
-    const business = token
-      ? await Business.findOne({
-          resetTokenHash: hashToken(String(token)),
-          resetTokenExpires: { $gt: new Date() },
-        })
-      : null;
-    if (!business) {
-      return res.status(400).json({ error: "This reset link is invalid or has expired", code: "invalid_token" });
-    }
-    business.passwordHash = await bcrypt.hash(String(password), 10);
-    business.resetTokenHash = undefined; // a link works only once
-    business.resetTokenExpires = undefined;
-    await business.save();
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: "Could not reset the password" });
   }
 });
 
